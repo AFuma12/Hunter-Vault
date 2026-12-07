@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hunter Vault</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Destiny character-screen look: night ground, exotic gold, legendary purple, element colours on weapons */
+:root{color-scheme:dark;--bg:#0d1014;--panel:#161a20;--line:#2a303a;--ink:#ebe8e1;--mute:#9aa0aa;--gold:#ceae33;--leg:#7d55a6;--bad:#c4524a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Barlow Condensed",Barlow,sans-serif;letter-spacing:-.01em}
+.wrap{max-width:1280px;margin:0 auto;padding:0 max(16px,4vw)}
+button,select,input{font:inherit;color:inherit}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.btn{background:#20262f;border:1px solid var(--line);border-radius:4px;padding:8px 14px;min-height:40px;cursor:pointer;font-size:15px}
+.btn:hover{border-color:var(--gold)}.btn:disabled{opacity:.5;cursor:default}
+.btn.gold{background:var(--gold);color:#16130a;border-color:var(--gold);font-weight:600}
+header{background:linear-gradient(180deg,#1b1530,#0d1014);border-bottom:1px solid var(--line)}
+header .wrap{padding-top:24px}
+.top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+h1{font-size:clamp(34px,5vw,48px);line-height:1.05;margin:0;font-weight:700}
+#status{color:var(--mute);font-size:14px;margin:6px 0 14px;min-height:21px}
+#status.err{color:var(--bad)}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 16px;min-height:44px;cursor:pointer;color:var(--mute);font-family:"Barlow Condensed";font-size:19px;font-weight:600}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--gold)}
+.view{display:none;padding:24px 0 56px}.view.on{display:block}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:18px}
+.panel h2{font-size:22px;margin:0 0 12px}
+.why{color:var(--mute);font-size:14px}
+.login{max-width:520px;margin:60px auto;text-align:center}
+.login h2{font-size:32px;margin:0 0 8px}
+/* item tile */
+.ic{width:48px;height:48px;border:2px solid var(--leg);border-radius:3px;background:#222 center/cover;flex:none}
+.ic.E{border-color:var(--gold)}
+.chars{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.char h2{display:flex;justify-content:space-between;align-items:baseline}
+.slotrow{display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.slotrow small{display:block;color:var(--mute);font-size:13px}
+/* planner */
+.plan{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:24px;align-items:start}
+.ctl{display:grid;grid-template-columns:5.5em minmax(0,1fr) 3em;gap:10px;align-items:center;margin:6px 0}
+.ctl output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--gold);height:32px}
+select,input[type=search]{min-height:44px;background:#0f1318;border:1px solid var(--line);border-radius:4px;padding:8px;font-size:16px}
+.panel select{width:100%}
+.chk{display:flex;gap:8px;align-items:center;min-height:44px}.chk input{width:20px;height:20px;accent-color:var(--gold)}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 14px}
+.res-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
+.total{font-size:44px;font-weight:700;line-height:1;color:var(--gold)}
+.bar{display:grid;grid-template-columns:5.5em minmax(0,1fr) 3.5em;gap:10px;align-items:center;margin:9px 0}
+.track{position:relative;height:22px;background:#0f1318;border:1px solid var(--line);border-radius:3px;overflow:hidden}
+.fill{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#8d7420,var(--gold));transition:width .35s}
+.fill.short{background:linear-gradient(90deg,#6b2a2a,var(--bad))}
+.tgt{position:absolute;top:-2px;bottom:-2px;width:2px;background:#fff}
+.bar .num{font-size:22px;text-align:right;font-variant-numeric:tabular-nums}
+.pieces{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-top:14px}
+.piece{display:flex;gap:10px;align-items:center;background:#1b2028;padding:8px;border-radius:3px}
+.piece b{display:block;font-size:15px;line-height:1.2}.piece small{color:var(--mute);font-size:13px;display:block}
+.alt{margin-top:14px;font-size:14px;color:var(--mute)}
+.alt button{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:8px 0;cursor:pointer;color:var(--ink)}
+.alt button[aria-current=true]{color:var(--gold)}
+/* lists */
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;vertical-align:middle}
+th{color:var(--mute);font-weight:500;font-size:13px;cursor:pointer;user-select:none}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}td.hi{color:var(--gold);font-weight:600}
+td .ic{width:36px;height:36px;display:inline-block;vertical-align:middle;margin-right:8px}
+.tag{font-size:12px;border:1px solid var(--line);border-radius:3px;padding:1px 5px;margin-left:6px;color:var(--mute)}
+.tag.eq{color:var(--gold);border-color:var(--gold)}
+.wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+.wc{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.wc .hd{display:flex;gap:10px;align-items:center}
+.wc h3{margin:0;font-size:19px;line-height:1.15}
+.wc .meta{font-size:13px;color:var(--mute)}
+.perks{font-size:13px;color:#c9c5bc;line-height:1.45}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}.acts .btn{min-height:36px;padding:6px 10px;font-size:13px}
+.slothead{font-family:"Barlow Condensed";font-size:24px;margin:22px 0 10px}
+.clean{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;align-items:start}
+.clean ul{padding-left:18px;margin:0}.clean li{margin:6px 0}
+@media(max-width:760px){.plan{grid-template-columns:minmax(0,1fr)}.res{order:-1}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:5px 4px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div class="top"><h1>Hunter Vault</h1><div id="acct"></div></div>
+<p id="status">Loading…</p>
+<nav class="tabs" role="tablist" id="tabs" hidden>
+<button role="tab" data-v="chars" aria-selected="true">Characters</button>
+<button role="tab" data-v="plan" aria-selected="false">Build planner</button>
+<button role="tab" data-v="armor" aria-selected="false">Armor</button>
+<button role="tab" data-v="weap" aria-selected="false">Weapons</button>
+<button role="tab" data-v="clean" aria-selected="false">Cleanup</button>
+</nav></div></header>
+
+<main class="wrap">
+<section class="login" id="login" hidden>
+<h2>Sign in with Bungie</h2>
+<p class="why">Your inventory loads live from Bungie. Nothing is stored anywhere except this browser.</p>
+<button class="btn gold" id="loginBtn">Sign in with Bungie.net</button>
+</section>
+
+<section class="view on" id="chars"><div class="chars" id="charList"></div></section>
+
+<section class="view" id="plan"><div class="plan">
+<div class="panel">
+<h2>Stat targets</h2>
+<label for="pchar" class="why">Character</label>
+<select id="pchar"></select>
+<div class="presets" id="presets" style="margin-top:12px"></div>
+<div id="ctls"></div>
+<label for="exo" style="display:block;margin:14px 0 6px;font-size:15px">Exotic armor</label>
+<select id="exo"></select>
+<label class="chk"><input type="checkbox" id="onChar"> Only gear already on this character</label>
+<p class="why">Stats include current mods and masterwork.</p>
+</div>
+<div class="panel res">
+<div class="res-head"><h2>Best set</h2><span><span class="total num" id="tot">–</span> <span class="why">total</span></span></div>
+<div id="bars"></div>
+<div class="pieces" id="pieces"></div>
+<div style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn gold" id="equipSet">Equip this set</button><span class="why" id="equipMsg"></span></div>
+<div class="alt" id="alt"></div>
+</div>
+</div></section>
+
+<section class="view" id="armor">
+<div class="filters">
+<input type="search" id="aq" placeholder="Search armor" aria-label="Search armor">
+<select id="acls" aria-label="Class"></select>
+<select id="aslot" aria-label="Slot"></select>
+</div>
+<div class="scroll"><table id="atab"></table></div>
+</section>
+
+<section class="view" id="weap">
+<div class="filters">
+<input type="search" id="wq" placeholder="Search name or perk" aria-label="Search weapons">
+<select id="wel" aria-label="Element"></select>
+<select id="wown" aria-label="Location"></select>
+</div>
+<div id="wlist"></div>
+</section>
+
+<section class="view" id="clean"><div class="clean">
+<div class="panel"><h2>Shard candidates</h2><p class="why">Unlocked, unequipped legendary armor where another piece for the same class and slot has every stat equal or higher. Check perks you care about before dismantling.</p><ul id="shard"></ul></div>
+<div class="panel"><h2>Duplicate weapons</h2><p class="why">Same weapon, more than one copy. Highest power first.</p><ul id="dupes"></ul></div>
+</div></section>
+</main>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
