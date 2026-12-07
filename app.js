@@ -129,7 +129,7 @@ async function loadProfile() {
   }
   await loadDefs(plugHashes, "Loading perks");
   for (const w of items.filter(x => !x.armor)) {
-    const ps = w.sockets.map(h => defs[h]).filter(p => p && p.n && !SKIP_PLUG.test(p.pc) && !/Tracker|Shader|Ornament/i.test(p.tn));
+    const ps = w.sockets.map(h => defs[h]).filter(p => p && p.n && !SKIP_PLUG.test(p.pc) && !/Tracker|Shader|Ornament|Flair|Timelost/i.test(p.tn + " " + p.n));
     w.frame = ps[0]?.n || ""; w.perks = ps.slice(1, 7).map(p => p.n);
   }
   P = { ...m, chars, items };
@@ -138,7 +138,8 @@ async function loadProfile() {
   $("refresh").onclick = () => run(loadProfile);
   renderAll();
 }
-const charName = id => { if (id === "vault") return "Vault"; const c = P.chars.find(c => c.id === id); return c ? CLASS[c.cls] : "?"; };
+const cLabel = c => CLASS[c.cls] + (P.chars.filter(x => x.cls === c.cls).length > 1 ? " " + c.light : "");
+const charName = id => { if (id === "vault") return "Vault"; const c = P.chars.find(c => c.id === id); return c ? cLabel(c) : "?"; };
 const icon = (it, cls = "ic") => `<span class="${cls}${it.ex ? " E" : ""}" style="background-image:url('${ROOT}${esc(it.icon)}')"></span>`;
 
 // ---- actions ----
@@ -184,7 +185,7 @@ let results = [], pick = 0;
 const planChar = () => P.chars.find(c => c.id === plan.cid) || P.chars.find(c => c.cls === 1) || P.chars[0];
 function renderPlanControls() {
   const pc = planChar(); plan.cid = pc.id;
-  $("pchar").innerHTML = P.chars.map(c => `<option value="${c.id}">${CLASS[c.cls]} (${c.light})</option>`).join("");
+  $("pchar").innerHTML = P.chars.map(c => `<option value="${c.id}">${cLabel(c)}</option>`).join("");
   $("pchar").value = pc.id;
   const exos = [...new Set(P.items.filter(a => a.armor && a.ex && a.cls === pc.cls).map(a => a.name))].sort();
   if (plan.exo !== "any" && plan.exo !== "none" && !exos.includes(plan.exo)) plan.exo = "any";
@@ -250,7 +251,7 @@ $("atab").addEventListener("click", e => { const k = e.target.dataset?.k; if (!k
 $("wel").innerHTML = `<option value="">All elements</option>` + Object.keys(EL).map(e => `<option>${e}</option>`).join("");
 function renderWeps() {
   const prev = $("wown").value;
-  $("wown").innerHTML = `<option value="">Anywhere</option>` + P.chars.map(c => `<option value="${c.id}">${CLASS[c.cls]}</option>`).join("") + `<option value="vault">Vault</option>`;
+  $("wown").innerHTML = `<option value="">Anywhere</option>` + P.chars.map(c => `<option value="${c.id}">${cLabel(c)}</option>`).join("") + `<option value="vault">Vault</option>`;
   $("wown").value = prev;
   const q = $("wq").value.toLowerCase(), el = $("wel").value, ow = $("wown").value;
   const list = P.items.filter(w => !w.armor && (!el || w.el === el) && (!ow || w.owner === ow) && (!q || (w.name + " " + w.tn + " " + w.frame + " " + w.perks.join(" ")).toLowerCase().includes(q)));
@@ -259,7 +260,7 @@ function renderWeps() {
     return `<h2 class="slothead">${s} <span class="why" style="font-size:18px">${g.length}</span></h2><div class="wgrid">` + g.map(w =>
       `<article class="wc"><div class="hd">${icon(w)}<div><h3>${esc(w.name)}</h3><div class="meta"><span style="color:${EL[w.el] || "#ccc"};font-weight:600">${w.el}</span> · ${esc(w.tn)} · ${w.pow} · ${charName(w.owner)}${w.eq ? ' <span class="tag eq">equipped</span>' : ""}${w.lock ? ' <span class="tag">locked</span>' : ""}</div></div></div>` +
       `<div class="perks"><b>${esc(w.frame)}</b><br>${w.perks.map(esc).join(" · ")}</div>` +
-      `<div class="acts">${P.chars.map(c => w.eq && w.owner === c.id ? "" : `<button class="btn" data-eq="${w.id}" data-c="${c.id}">Equip on ${CLASS[c.cls]}</button>`).join("")}${w.owner !== "vault" && !w.eq ? `<button class="btn" data-vault="${w.id}">To vault</button>` : ""}</div></article>`).join("") + `</div>`;
+      `<div class="acts">${P.chars.map(c => w.eq && w.owner === c.id ? "" : `<button class="btn" data-eq="${w.id}" data-c="${c.id}">Equip on ${cLabel(c)}</button>`).join("")}${w.owner !== "vault" && !w.eq ? `<button class="btn" data-vault="${w.id}">To vault</button>` : ""}</div></article>`).join("") + `</div>`;
   }).join("") || `<p class="why">Nothing matches.</p>`;
 }
 $("wlist").addEventListener("click", e => {
