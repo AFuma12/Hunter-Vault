@@ -301,6 +301,13 @@ tabs.forEach(b => b.addEventListener("click", () => { show(b.dataset.v); history
 const h = location.hash.slice(1); if (["plan", "armor", "weap", "clean"].includes(h)) show(h);
 $("loginBtn").onclick = login;
 
+// ---- looks (same set as Digital Agenda) ----
+const LOOKS = [["destiny", "Destiny"], ["paper", "Spotlight"], ["dash", "Midnight"], ["pixel", "Cyber"], ["scan", "Phosphor"], ["sumi", "Sumi"], ["blueprint", "Blueprint"], ["notebook", "Field notebook"], ["skyrim", "Skyrim"]];
+function setLook(k) { document.documentElement.dataset.look = k; store.set("hv-look", k); document.querySelectorAll("#looks button").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === k)); }
+$("looks").innerHTML = LOOKS.map(([k, n]) => `<button class="lk-${k}" data-k="${k}" title="${n}" aria-label="${n} look"></button>`).join("");
+$("looks").addEventListener("click", e => { const k = e.target.dataset.k; if (k) setLook(k); });
+setLook(store.get("hv-look") || "destiny");
+
 // ---- start ----
 (async () => {
   if (!CFG.apiKey || CFG.apiKey.startsWith("PASTE")) { showLogin("Add your Bungie API key and client id to config.js."); $("loginBtn").disabled = true; return; }
