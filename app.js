@@ -70,7 +70,7 @@ async function api(path, body) {
 let defs = {};
 async function loadDefs(hashes, label) {
   const ver = store.get("hv-ver");
-  if (!defs.__v) { const c = store.get("hv-defs2"); defs = c && c.__v === ver ? c : { __v: ver }; }
+  if (!defs.__v) { const c = store.get("hv-defs3"); defs = c && c.__v === ver ? c : { __v: ver }; }
   const need = [...new Set(hashes)].filter(h => !(h in defs));
   let done = 0;
   const work = async () => {
@@ -78,12 +78,12 @@ async function loadDefs(hashes, label) {
       const h = need.pop();
       try {
         const d = await api(`/Destiny2/Manifest/DestinyInventoryItemDefinition/${h}/`);
-        defs[h] = { n: d.displayProperties?.name || "", i: d.displayProperties?.icon || "", b: d.inventory?.bucketTypeHash, t: d.inventory?.tierType, it: d.itemType, c: d.classType, tn: d.itemTypeDisplayName || "", pc: d.plug?.plugCategoryIdentifier || "", s: d.screenshot || "" };
+        defs[h] = { n: d.displayProperties?.name || "", i: d.displayProperties?.icon || "", b: d.inventory?.bucketTypeHash, t: d.inventory?.tierType, it: d.itemType, c: d.classType, tn: d.itemTypeDisplayName || "", pc: d.plug?.plugCategoryIdentifier || "", s: d.screenshot || "", e: d.secondaryIcon || "" };
       } catch (e) { defs[h] = { n: "", i: "", it: 0 }; }
       done++; if (done % 10 === 0) status(`${label}: ${done} new items looked up…`);
     }
   };
-  if (need.length) { await Promise.all(Array.from({ length: 8 }, work)); store.set("hv-defs2", defs); }
+  if (need.length) { await Promise.all(Array.from({ length: 8 }, work)); store.set("hv-defs3", defs); }
 }
 
 // ---- profile ----
@@ -132,15 +132,15 @@ async function loadProfile() {
     const ps = w.sockets.map(h => defs[h]).filter(p => p && p.n && !SKIP_PLUG.test(p.pc) && !/Tracker|Shader|Ornament|Flair|Timelost/i.test(p.tn + " " + p.n));
     w.frame = ps[0]?.n || ""; w.perks = ps.slice(1, 7).map(p => p.n);
   }
-  P = { ...m, chars, items };
-  const SHIP = 284967655, main = chars[0];
-  const ship = main && pr.characterEquipment.data[main.id].items.find(it => defs[it.itemHash]?.b === SHIP);
-  const sd = ship && defs[ship.itemHash];
-  if (sd && (sd.s || sd.i)) {
-    $("bg").style.backgroundImage = `url('${ROOT}${sd.s || sd.i}')`;
-    $("bg").classList.add("on");
-    $("shipName").textContent = sd.n;
+  const COS = { ship: 284967655, ghost: 4023194814, sparrow: 2025709351, emblem: 4274335291 };
+  for (const c of chars) {
+    c.cos = {};
+    for (const [k, b] of Object.entries(COS)) {
+      const it = pr.characterEquipment.data[c.id].items.find(x => defs[x.itemHash]?.b === b);
+      if (it) c.cos[k] = defs[it.itemHash];
+    }
   }
+  P = { ...m, chars, items };
   status(`Live as of ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })} · ${items.length} items`);
   $("acct").innerHTML = `<span class="why">${esc(m.name || "")}</span> <button class="btn" id="refresh">Refresh</button>`;
   $("refresh").onclick = () => run(loadProfile);
@@ -174,15 +174,45 @@ async function act(fn, msg) {
   await run(async () => { status(msg); await fn(); await loadProfile(); });
 }
 
-// ---- characters ----
-function renderChars() {
-  $("charList").innerHTML = P.chars.map(c => {
-    const eq = P.items.filter(i => i.owner === c.id && i.eq);
-    const order = ["Kinetic", "Energy", "Power", ...ARMOR_SLOTS];
-    return `<div class="panel char"><h2>${CLASS[c.cls]} <span class="num" style="color:var(--gold)">${c.light}</span></h2>` +
-      order.map(s => { const it = eq.find(i => i.slot === s); return it ? `<div class="slotrow">${icon(it)}<div><b>${esc(it.name)}</b><small>${s} · ${it.pow}${it.el && !it.armor ? " · " + it.el : ""}${it.armor ? " · " + it.tot + " total" : ""}</small></div></div>` : ""; }).join("") + `</div>`;
-  }).join("");
+// ---- hangar (first tab) ----
+let heroCid = store.get("hv-hero");
+const ORDER = ["Kinetic", "Energy", "Power", ...ARMOR_SLOTS];
+function tile(it, big) {
+  return `<div class="kt${it.ex ? " E" : ""}${big ? " big" : ""}"><span class="ic${it.ex ? " E" : ""}" style="background-image:url('${ROOT}${esc(it.icon)}')"></span><div class="kt-t"><b>${esc(it.name)}</b><small>${it.slot} · ${it.armor ? it.tot + " stats" : (it.el ? `<span style="color:${EL[it.el]}">${it.el}</span>` : "")} · ${it.pow}</small></div></div>`;
 }
+function renderChars() {
+  const c = P.chars.find(x => x.id === heroCid) || P.chars[0]; heroCid = c.id;
+  const eq = P.items.filter(i => i.owner === c.id && i.eq);
+  const W = ["Kinetic", "Energy", "Power"].map(s => eq.find(i => i.slot === s)).filter(Boolean);
+  const Ar = ARMOR_SLOTS.map(s => eq.find(i => i.slot === s)).filter(Boolean);
+  const ship = c.cos.ship, img = ship ? (ship.s || ship.i) : "";
+  const cos = ["ghost", "sparrow"].filter(k => c.cos[k]).map(k => `<div class="cos"><span class="ic" style="background-image:url('${ROOT}${esc(c.cos[k].i)}')"></span><div><small>${k[0].toUpperCase() + k.slice(1)}</small><b>${esc(c.cos[k].n)}</b></div></div>`).join("");
+  const emb = c.cos.emblem?.e ? `<div class="emb" style="background-image:url('${ROOT}${esc(c.cos.emblem.e)}')"><span>${CLASS[c.cls]}</span><b class="num">${c.light}</b></div>` : `<div class="emb plain"><span>${CLASS[c.cls]}</span><b class="num">${c.light}</b></div>`;
+  $("hero").innerHTML = `
+    <div class="hero-img" style="${img ? `background-image:url('${ROOT}${esc(img)}')` : ""}"></div>
+    <div class="hero-shade"></div>
+    <div class="hero-top">
+      <div class="pills">${P.chars.map(x => `<button data-hc="${x.id}" aria-pressed="${x.id === c.id}">${esc(cLabel(x))}</button>`).join("")}</div>
+    </div>
+    <div class="hero-title">
+      <small>Ship</small>
+      <h2>${esc(ship ? ship.n : "No ship equipped")}</h2>
+      <div class="cosrow">${emb}${cos}</div>
+    </div>
+    <div class="kit">
+      <div class="kcol"><h3>Weapons</h3>${W.map(i => tile(i, true)).join("")}</div>
+      <div class="kcol"><h3>Armor</h3>${Ar.map(i => tile(i)).join("")}</div>
+    </div>`;
+  const others = P.chars.filter(x => x.id !== c.id);
+  $("charList").innerHTML = others.map(o => {
+    const e2 = P.items.filter(i => i.owner === o.id && i.eq);
+    return `<div class="panel char"><h2>${esc(cLabel(o))} <span class="num" style="color:var(--acc)">${o.light}</span></h2>${o.cos.ship ? `<div class="mini-ship" style="background-image:url('${ROOT}${esc(o.cos.ship.s || o.cos.ship.i)}')"><span>${esc(o.cos.ship.n)}</span></div>` : ""}` +
+      ORDER.map(s => { const it = e2.find(i => i.slot === s); return it ? `<div class="slotrow">${icon(it)}<div><b>${esc(it.name)}</b><small>${s} · ${it.pow}</small></div></div>` : ""; }).join("") + `</div>`;
+  }).join("");
+  // page background follows the showcased ship
+  if (img) { $("bg").style.backgroundImage = `url('${ROOT}${img}')`; $("bg").classList.add("on"); $("shipName").textContent = ship.n; }
+}
+$("hero").addEventListener("click", e => { const b = e.target.closest("[data-hc]"); if (b) { heroCid = b.dataset.hc; store.set("hv-hero", heroCid); renderChars(); } });
 
 // ---- planner ----
 let plan = store.get("hv-plan") || { t: [100, 30, 50, 150, 50, 100], exo: "any", onC: false, cid: "" };

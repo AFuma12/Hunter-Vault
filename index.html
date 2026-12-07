@@ -115,6 +115,53 @@ td .ic{width:36px;height:36px;display:inline-block;vertical-align:middle;margin-
 @media(max-width:760px){.plan{grid-template-columns:minmax(0,1fr)}.res{order:-1}}
 @media(max-width:600px){table{font-size:13px}th,td{padding:5px 4px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---- hangar hero ---- */
+.hero{position:relative;min-height:clamp(460px,72vh,760px);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-bottom:20px;display:grid;grid-template-rows:auto 1fr auto;box-shadow:var(--pshadow),var(--glow);isolation:isolate}
+.hero-img{position:absolute;inset:-4%;z-index:-2;background:center/cover no-repeat var(--solid);animation:drift 40s ease-in-out infinite alternate}
+@keyframes drift{from{transform:scale(1.04) translate(-1%,0)}to{transform:scale(1.12) translate(1.5%,-1.5%)}}
+.hero-shade{position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(var(--veil),.0) 30%,rgba(var(--veil),.55) 62%,rgba(var(--veil),.82)),linear-gradient(0deg,rgba(var(--veil),.9),rgba(var(--veil),0) 45%),linear-gradient(180deg,rgba(var(--veil),.5),rgba(var(--veil),0) 22%)}
+[data-look=scan] .hero-img,[data-look=sumi] .hero-img{filter:grayscale(1) contrast(1.15) brightness(.8)}
+[data-look=scan] .hero-img{filter:grayscale(1) sepia(1) hue-rotate(75deg) saturate(3) brightness(.75)}
+[data-look=sumi] .hero-img{filter:grayscale(1) sepia(1) hue-rotate(-40deg) saturate(3) brightness(.7)}
+[data-look=blueprint] .hero-img{filter:grayscale(1) sepia(1) hue-rotate(180deg) saturate(2.5)}
+[data-look=notebook] .hero-img{filter:sepia(.6) saturate(.8)}
+[data-look=skyrim] .hero-img{filter:sepia(.35) saturate(.85)}
+[data-look=pixel] .hero-img{filter:saturate(1.3) hue-rotate(-15deg)}
+[data-look=pixel] .hero::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(rgba(140,80,255,.12) 1px,transparent 1px) 0 0/48px 48px,linear-gradient(90deg,rgba(140,80,255,.12) 1px,transparent 1px) 0 0/48px 48px}
+.hero-top{display:flex;justify-content:flex-end;padding:16px}
+.pills{display:flex;gap:6px;flex-wrap:wrap}
+.pills button{background:rgba(var(--veil),.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:6px 14px;min-height:36px;cursor:pointer;font-size:14px}
+[data-look=blueprint] .pills button,[data-look=skyrim] .pills button{border-radius:0}
+.pills button[aria-pressed=true]{background:var(--acc);color:var(--accink);border-color:var(--acc);box-shadow:var(--tglow)}
+.hero-title{align-self:end;padding:0 clamp(16px,3vw,32px) 8px;max-width:640px}
+.hero-title small{color:var(--acc);font-size:13px;letter-spacing:.18em;text-transform:uppercase;text-shadow:var(--tglow)}
+.hero-title h2{font-size:clamp(40px,7vw,84px);line-height:.95;margin:4px 0 14px;font-weight:700;text-shadow:0 4px 30px rgba(0,0,0,.6),var(--tglow)}
+[data-look=notebook] .hero-title h2{text-shadow:none;color:#2b1d0e}
+.cosrow{display:flex;gap:10px;flex-wrap:wrap;align-items:stretch}
+.emb{width:236px;height:48px;background:center/cover var(--solid);display:flex;justify-content:space-between;align-items:center;padding:0 12px 0 60px;color:#fff;border-radius:calc(var(--r)*.5);text-shadow:0 1px 4px #000}
+.emb.plain{padding-left:12px;background:var(--panel);color:var(--ink);text-shadow:none}
+.emb span{font-family:var(--head);text-transform:var(--htx);letter-spacing:var(--hls);font-size:17px}
+.emb b{font-size:24px;color:#ffe27a}
+.cos{display:flex;gap:8px;align-items:center;background:rgba(var(--veil),.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:calc(var(--r)*.5);padding:0 12px 0 0;overflow:hidden}
+.cos .ic{width:48px;height:48px;border:0;border-radius:0}
+.cos small{display:block;color:var(--mute);font-size:11px;letter-spacing:.12em;text-transform:uppercase;line-height:1.1}
+.cos b{font-size:14px;line-height:1.2}
+.kit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;padding:16px clamp(16px,3vw,32px) clamp(16px,3vw,28px)}
+.kcol h3{margin:0 0 8px;font-size:13px;color:var(--mute);letter-spacing:.16em;text-transform:uppercase;font-family:var(--font)}
+.kt{display:flex;gap:10px;align-items:center;background:rgba(var(--veil),.5);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-left:3px solid var(--leg);border-radius:calc(var(--r)*.5);padding:6px 10px 6px 6px;margin-bottom:6px;transition:transform .2s,border-color .2s}
+.kt.E{border-left-color:var(--ex)}
+.kt:hover{transform:translateX(4px);border-color:var(--acc)}
+.kt .ic{width:40px;height:40px}
+.kt.big .ic{width:56px;height:56px}
+.kt-t b{display:block;font-size:15px;line-height:1.2}.kt.big .kt-t b{font-size:17px}
+.kt-t small{color:var(--mute);font-size:12px}
+[data-look=notebook] .kt,[data-look=notebook] .cos,[data-look=notebook] .pills button{background:rgba(241,230,208,.8)}
+@media(min-width:900px){.hero{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:auto 1fr}.hero-top{grid-column:1/-1}.hero-title{grid-column:1;grid-row:2;padding-bottom:28px}.kit{grid-column:2;grid-row:2;grid-template-columns:minmax(0,1fr);align-self:end;gap:10px}}
+.mini-ship{height:110px;margin:0 -18px 8px;background:center/cover;position:relative;display:flex;align-items:flex-end;padding:8px 18px}
+.mini-ship::before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,var(--solid),transparent 70%)}
+.mini-ship span{position:relative;font-size:13px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){.hero-img{animation:none}}
 </style>
 </head>
 <body>
@@ -123,7 +170,7 @@ td .ic{width:36px;height:36px;display:inline-block;vertical-align:middle;margin-
 <div class="top"><h1>Hunter Vault</h1><div class="right"><div class="looks" id="looks" role="group" aria-label="Look"></div><div id="acct"></div></div></div>
 <p id="status">Loading…</p>
 <nav class="tabs" role="tablist" id="tabs" hidden>
-<button role="tab" data-v="chars" aria-selected="true">Characters</button>
+<button role="tab" data-v="chars" aria-selected="true">Hangar</button>
 <button role="tab" data-v="plan" aria-selected="false">Build planner</button>
 <button role="tab" data-v="armor" aria-selected="false">Armor</button>
 <button role="tab" data-v="weap" aria-selected="false">Weapons</button>
@@ -137,7 +184,7 @@ td .ic{width:36px;height:36px;display:inline-block;vertical-align:middle;margin-
 <button class="btn gold" id="loginBtn">Sign in with Bungie.net</button>
 </section>
 
-<section class="view on" id="chars"><div class="chars" id="charList"></div></section>
+<section class="view on" id="chars"><div class="hero" id="hero"></div><div class="chars" id="charList"></div></section>
 
 <section class="view" id="plan"><div class="plan">
 <div class="panel">
@@ -183,7 +230,7 @@ td .ic{width:36px;height:36px;display:inline-block;vertical-align:middle;margin-
 <div class="panel"><h2>Duplicate weapons</h2><p class="why">Same weapon, more than one copy. Highest power first.</p><ul id="dupes"></ul></div>
 </div></section>
 </main>
-<script src="config.js?v=7"></script>
-<script src="app.js?v=7"></script>
+<script src="config.js?v=8"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>
