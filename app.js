@@ -70,7 +70,7 @@ async function api(path, body) {
 let defs = {};
 async function loadDefs(hashes, label) {
   const ver = store.get("hv-ver");
-  if (!defs.__v) { const c = store.get("hv-defs"); defs = c && c.__v === ver ? c : { __v: ver }; }
+  if (!defs.__v) { const c = store.get("hv-defs2"); defs = c && c.__v === ver ? c : { __v: ver }; }
   const need = [...new Set(hashes)].filter(h => !(h in defs));
   let done = 0;
   const work = async () => {
@@ -78,12 +78,12 @@ async function loadDefs(hashes, label) {
       const h = need.pop();
       try {
         const d = await api(`/Destiny2/Manifest/DestinyInventoryItemDefinition/${h}/`);
-        defs[h] = { n: d.displayProperties?.name || "", i: d.displayProperties?.icon || "", b: d.inventory?.bucketTypeHash, t: d.inventory?.tierType, it: d.itemType, c: d.classType, tn: d.itemTypeDisplayName || "", pc: d.plug?.plugCategoryIdentifier || "" };
+        defs[h] = { n: d.displayProperties?.name || "", i: d.displayProperties?.icon || "", b: d.inventory?.bucketTypeHash, t: d.inventory?.tierType, it: d.itemType, c: d.classType, tn: d.itemTypeDisplayName || "", pc: d.plug?.plugCategoryIdentifier || "", s: d.screenshot || "" };
       } catch (e) { defs[h] = { n: "", i: "", it: 0 }; }
       done++; if (done % 10 === 0) status(`${label}: ${done} new items looked up…`);
     }
   };
-  if (need.length) { await Promise.all(Array.from({ length: 8 }, work)); store.set("hv-defs", defs); }
+  if (need.length) { await Promise.all(Array.from({ length: 8 }, work)); store.set("hv-defs2", defs); }
 }
 
 // ---- profile ----
@@ -133,6 +133,14 @@ async function loadProfile() {
     w.frame = ps[0]?.n || ""; w.perks = ps.slice(1, 7).map(p => p.n);
   }
   P = { ...m, chars, items };
+  const SHIP = 284967655, main = chars[0];
+  const ship = main && pr.characterEquipment.data[main.id].items.find(it => defs[it.itemHash]?.b === SHIP);
+  const sd = ship && defs[ship.itemHash];
+  if (sd && (sd.s || sd.i)) {
+    $("bg").style.backgroundImage = `url('${ROOT}${sd.s || sd.i}')`;
+    $("bg").classList.add("on");
+    $("shipName").textContent = sd.n;
+  }
   status(`Live as of ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })} · ${items.length} items`);
   $("acct").innerHTML = `<span class="why">${esc(m.name || "")}</span> <button class="btn" id="refresh">Refresh</button>`;
   $("refresh").onclick = () => run(loadProfile);
