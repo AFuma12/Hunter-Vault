@@ -164,8 +164,19 @@ td .ic{width:36px;height:36px;display:inline-block;vertical-align:middle;margin-
 /* performance: no live blur over the moving ship or the fixed page background */
 .panel,.wc,.scroll{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 [data-tab=chars] #bg.on,[data-tab=chars] #shipName{opacity:0}
-.fxbtn{position:absolute;right:14px;bottom:14px;background:rgba(var(--veil),.6);border:1px solid var(--line);color:var(--mute);border-radius:999px;padding:6px 12px;min-height:34px;font-size:13px;cursor:pointer}
+.fxbar{position:absolute;right:14px;bottom:14px;display:flex;gap:6px}
+.fxbtn{background:rgba(var(--veil),.6);border:1px solid var(--line);color:var(--mute);border-radius:999px;padding:6px 12px;min-height:34px;font-size:13px;cursor:pointer}
 .fxbtn[aria-pressed=true]{color:#fff;border-color:rgba(230,235,255,.8);box-shadow:0 0 12px rgba(230,235,255,.45)}
+/* item-art mode: sharp art centred over a blurred glow of itself */
+.hero-amb{position:absolute;inset:-12%;z-index:-3;background:center/cover no-repeat;filter:blur(46px) saturate(1.35) brightness(.75);transform:scale(1.1)}
+.hero-art{position:absolute;inset:0;margin:auto;z-index:-2;height:min(86%,480px);width:auto;max-width:90%;object-fit:contain;border-radius:calc(var(--r)*.6);box-shadow:0 24px 60px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.08);animation:hover 7s ease-in-out infinite;will-change:transform}
+@keyframes hover{50%{transform:translateY(-2.5%)}}
+@media(min-width:900px){.hero-art{left:34%;height:min(80%,480px)}}
+@media(max-width:600px){.stage{aspect-ratio:4/5;max-height:none}.hero-art{bottom:22%;height:min(58%,317px)}}
+[data-look=scan] .hero-art,[data-look=scan] .hero-amb{filter:grayscale(1) sepia(1) hue-rotate(75deg) saturate(3)}
+[data-look=sumi] .hero-art,[data-look=sumi] .hero-amb{filter:grayscale(1) sepia(1) hue-rotate(-40deg) saturate(3)}
+[data-look=blueprint] .hero-art,[data-look=blueprint] .hero-amb{filter:grayscale(1) sepia(1) hue-rotate(180deg) saturate(2.5)}
+[data-look=scan] .hero-amb,[data-look=sumi] .hero-amb,[data-look=blueprint] .hero-amb{opacity:.6}
 .shchips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .shc{display:inline-flex;gap:6px;align-items:center;background:rgba(var(--veil),.65);border:1px solid var(--line);border-radius:999px;padding:3px 10px 3px 3px;font-size:13px}
 .shc i{width:22px;height:22px;border-radius:50%;background:center/cover}
@@ -174,7 +185,7 @@ td .ic{width:36px;height:36px;display:inline-block;vertical-align:middle;margin-
 .hero-img.taken{filter:url(#takenfx)!important;animation:none;transform:scale(1.06)}
 .takenfx{position:absolute;inset:0;z-index:-1;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(60% 50% at 50% 50%,rgba(200,210,255,.18),transparent 70%),radial-gradient(40% 30% at 30% 60%,rgba(120,90,200,.18),transparent 70%);animation:takenpulse 6s ease-in-out infinite}
 @keyframes takenpulse{50%{opacity:.55}}
-@media (prefers-reduced-motion:reduce){.hero-img,.takenfx{animation:none}}
+@media (prefers-reduced-motion:reduce){.hero-img,.takenfx,.hero-art{animation:none}}
 </style>
 </head>
 <body>
@@ -251,7 +262,7 @@ td .ic{width:36px;height:36px;display:inline-block;vertical-align:middle;margin-
 <div class="panel"><h2>Duplicate weapons</h2><p class="why">Same weapon, more than one copy. Highest power first.</p><ul id="dupes"></ul></div>
 </div></section>
 </main>
-<script src="config.js?v=11"></script>
-<script src="app.js?v=11"></script>
+<script src="config.js?v=12"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>
