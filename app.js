@@ -202,7 +202,7 @@ function renderChars() {
   const auto = ship && /taken/i.test((ship.shader?.n || "") + " " + (ship.orn?.n || "") + " " + ship.n);
   const pref = store.get("hv-taken"); // null = follow shader, true/false = user override
   const fx = (pref === null ? auto : pref) ? " taken" : "";
-  const cos = ["ghost", "sparrow"].filter(k => c.cos[k]).map(k => `<div class="cos"><span class="ic" style="background-image:url('${ROOT}${esc(c.cos[k].i)}')"></span><div><small>${k[0].toUpperCase() + k.slice(1)}</small><b>${esc(c.cos[k].n)}</b>${c.cos[k].shader ? `<small class="shn">${esc(c.cos[k].shader.n)}</small>` : ""}</div></div>`).join("");
+  const cos = ["ship", "ghost", "sparrow"].filter(k => c.cos[k]).map(k => `<div class="cos"><span class="ic" style="background-image:url('${ROOT}${esc(c.cos[k].i)}')"></span><div><small>${k[0].toUpperCase() + k.slice(1)}</small><b>${esc(c.cos[k].n)}</b>${c.cos[k].shader ? `<small class="shn">${esc(c.cos[k].shader.n)}</small>` : ""}</div></div>`).join("");
   const emb = c.cos.emblem?.e ? `<div class="emb" style="background-image:url('${ROOT}${esc(c.cos.emblem.e)}')"><span>${CLASS[c.cls]}</span><b class="num">${c.light}</b></div>` : `<div class="emb plain"><span>${CLASS[c.cls]}</span><b class="num">${c.light}</b></div>`;
   $("hero").innerHTML = `
     <div class="stage">
