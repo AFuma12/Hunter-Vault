@@ -137,8 +137,19 @@ async function loadProfile() {
     c.cos = {};
     for (const [k, b] of Object.entries(COS)) {
       const it = pr.characterEquipment.data[c.id].items.find(x => defs[x.itemHash]?.b === b);
-      if (it) c.cos[k] = defs[it.itemHash];
+      if (it) c.cos[k] = { ...defs[it.itemHash], id: it.itemInstanceId };
     }
+  }
+  // shaders on ships/ghosts/sparrows (the API image never shows them, so we read and display them ourselves)
+  const cosPlugs = [];
+  for (const c of chars) for (const k of ["ship", "ghost", "sparrow"]) { const x = c.cos[k]; if (x) { x.plugs = (ic.sockets.data[x.id]?.sockets || []).map(s => s.plugHash).filter(Boolean); cosPlugs.push(...x.plugs); } }
+  await loadDefs(cosPlugs, "Loading shaders");
+  for (const c of chars) for (const k of ["ship", "ghost", "sparrow"]) {
+    const x = c.cos[k]; if (!x) continue;
+    const sh = (x.plugs || []).map(h => defs[h]).find(p => p && /shader/i.test(p.pc + " " + p.tn) && p.n && !/default/i.test(p.n));
+    const orn = (x.plugs || []).map(h => defs[h]).find(p => p && /skin|ornament/i.test(p.pc + " " + p.tn) && p.n && !/default/i.test(p.n));
+    if (sh) x.shader = { n: sh.n, i: sh.i };
+    if (orn) { x.orn = { n: orn.n, i: orn.i, s: orn.s }; }
   }
   P = { ...m, chars, items };
   status(`Live as of ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })} · ${items.length} items`);
@@ -187,15 +198,19 @@ function renderChars() {
   const eq = P.items.filter(i => i.owner === c.id && i.eq);
   const W = ["Kinetic", "Energy", "Power"].map(s => eq.find(i => i.slot === s)).filter(Boolean);
   const Ar = ARMOR_SLOTS.map(s => eq.find(i => i.slot === s)).filter(Boolean);
-  const ship = c.cos.ship, img = ship ? (ship.s || ship.i) : "";
-  const cos = ["ghost", "sparrow"].filter(k => c.cos[k]).map(k => `<div class="cos"><span class="ic" style="background-image:url('${ROOT}${esc(c.cos[k].i)}')"></span><div><small>${k[0].toUpperCase() + k.slice(1)}</small><b>${esc(c.cos[k].n)}</b></div></div>`).join("");
+  const ship = c.cos.ship, img = ship ? ((ship.orn && ship.orn.s) || ship.s || ship.i) : "";
+  const auto = ship && /taken/i.test((ship.shader?.n || "") + " " + (ship.orn?.n || "") + " " + ship.n);
+  const pref = store.get("hv-taken"); // null = follow shader, true/false = user override
+  const fx = (pref === null ? auto : pref) ? " taken" : "";
+  const cos = ["ghost", "sparrow"].filter(k => c.cos[k]).map(k => `<div class="cos"><span class="ic" style="background-image:url('${ROOT}${esc(c.cos[k].i)}')"></span><div><small>${k[0].toUpperCase() + k.slice(1)}</small><b>${esc(c.cos[k].n)}</b>${c.cos[k].shader ? `<small class="shn">${esc(c.cos[k].shader.n)}</small>` : ""}</div></div>`).join("");
   const emb = c.cos.emblem?.e ? `<div class="emb" style="background-image:url('${ROOT}${esc(c.cos.emblem.e)}')"><span>${CLASS[c.cls]}</span><b class="num">${c.light}</b></div>` : `<div class="emb plain"><span>${CLASS[c.cls]}</span><b class="num">${c.light}</b></div>`;
   $("hero").innerHTML = `
     <div class="stage">
-      <div class="hero-img" style="${img ? `background-image:url('${ROOT}${esc(img)}')` : ""}"></div>
+      <div class="hero-img${fx}" style="${img ? `background-image:url('${ROOT}${esc(img)}')` : ""}"></div>
       <div class="hero-shade"></div>
+      <button class="fxbtn" data-fx aria-pressed="${!!fx}" title="Taken look">Taken look</button>
       <div class="pills">${P.chars.map(x => `<button data-hc="${x.id}" aria-pressed="${x.id === c.id}">${esc(cLabel(x))}</button>`).join("")}</div>
-      <div class="hero-title"><small>Ship</small><h2>${esc(ship ? ship.n : "No ship equipped")}</h2></div>
+      <div class="hero-title"><small>Ship</small><h2>${esc(ship ? ship.n : "No ship equipped")}</h2>${ship && (ship.shader || ship.orn) ? `<div class="shchips">${ship.orn ? `<span class="shc"><i style="background-image:url('${ROOT}${esc(ship.orn.i)}')"></i>${esc(ship.orn.n)}</span>` : ""}${ship.shader ? `<span class="shc"><i style="background-image:url('${ROOT}${esc(ship.shader.i)}')"></i>${esc(ship.shader.n)}</span>` : ""}</div>` : ""}</div>${fx ? '<div class="takenfx"></div>' : ""}
     </div>
     <div class="kitbar"><div class="cosrow">${emb}${cos}</div></div>
     <div class="kit">
@@ -211,7 +226,7 @@ function renderChars() {
   // page background follows the showcased ship
   if (img) { setShip(img, ship.n); store.set("hv-ship", { img, n: ship.n }); }
 }
-$("hero").addEventListener("click", e => { const b = e.target.closest("[data-hc]"); if (b) { heroCid = b.dataset.hc; store.set("hv-hero", heroCid); renderChars(); } });
+$("hero").addEventListener("click", e => { if (e.target.closest("[data-fx]")) { store.set("hv-taken", e.target.closest("[data-fx]").getAttribute("aria-pressed") !== "true"); renderChars(); return; } const b = e.target.closest("[data-hc]"); if (b) { heroCid = b.dataset.hc; store.set("hv-hero", heroCid); renderChars(); } });
 
 // ---- planner ----
 let plan = store.get("hv-plan") || { t: [100, 30, 50, 150, 50, 100], exo: "any", onC: false, cid: "" };

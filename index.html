@@ -164,10 +164,28 @@ td .ic{width:36px;height:36px;display:inline-block;vertical-align:middle;margin-
 /* performance: no live blur over the moving ship or the fixed page background */
 .panel,.wc,.scroll{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 [data-tab=chars] #bg.on,[data-tab=chars] #shipName{opacity:0}
-@media (prefers-reduced-motion:reduce){.hero-img{animation:none}}
+.fxbtn{position:absolute;right:14px;bottom:14px;background:rgba(var(--veil),.6);border:1px solid var(--line);color:var(--mute);border-radius:999px;padding:6px 12px;min-height:34px;font-size:13px;cursor:pointer}
+.fxbtn[aria-pressed=true]{color:#fff;border-color:rgba(230,235,255,.8);box-shadow:0 0 12px rgba(230,235,255,.45)}
+.shchips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.shc{display:inline-flex;gap:6px;align-items:center;background:rgba(var(--veil),.65);border:1px solid var(--line);border-radius:999px;padding:3px 10px 3px 3px;font-size:13px}
+.shc i{width:22px;height:22px;border-radius:50%;background:center/cover}
+.cos .shn{text-transform:none;letter-spacing:0;font-size:12px;margin-top:1px}
+/* Taken: inky black body, glowing white edges, purple-white haze */
+.hero-img.taken{filter:url(#takenfx)!important;animation:none;transform:scale(1.06)}
+.takenfx{position:absolute;inset:0;z-index:-1;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(60% 50% at 50% 50%,rgba(200,210,255,.18),transparent 70%),radial-gradient(40% 30% at 30% 60%,rgba(120,90,200,.18),transparent 70%);animation:takenpulse 6s ease-in-out infinite}
+@keyframes takenpulse{50%{opacity:.55}}
+@media (prefers-reduced-motion:reduce){.hero-img,.takenfx{animation:none}}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="takenfx" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
+<feColorMatrix type="saturate" values="0" result="g"/>
+<feConvolveMatrix in="g" order="3" kernelMatrix="-1 -1 -1 -1 8 -1 -1 -1 -1" preserveAlpha="true" result="edge"/>
+<feColorMatrix in="edge" type="matrix" values="0 0 0 0 0.94  0 0 0 0 0.95  0 0 0 0 1  2.2 2.2 2.2 0 0" result="edgeW"/>
+<feGaussianBlur in="edgeW" stdDeviation="3" result="glow"/>
+<feComponentTransfer in="g" result="dark"><feFuncR type="linear" slope=".22"/><feFuncG type="linear" slope=".2"/><feFuncB type="linear" slope=".26"/></feComponentTransfer>
+<feMerge><feMergeNode in="dark"/><feMergeNode in="glow"/><feMergeNode in="glow"/><feMergeNode in="edgeW"/></feMerge>
+</filter></svg>
 <div id="bgwrap"></div><div id="bg"></div><div id="shipName"></div>
 <header><div class="wrap">
 <div class="top"><h1>Hunter Vault</h1><div class="right"><div class="looks" id="looks" role="group" aria-label="Look"></div><div id="acct"></div></div></div>
@@ -233,7 +251,7 @@ td .ic{width:36px;height:36px;display:inline-block;vertical-align:middle;margin-
 <div class="panel"><h2>Duplicate weapons</h2><p class="why">Same weapon, more than one copy. Highest power first.</p><ul id="dupes"></ul></div>
 </div></section>
 </main>
-<script src="config.js?v=10"></script>
-<script src="app.js?v=10"></script>
+<script src="config.js?v=11"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>
