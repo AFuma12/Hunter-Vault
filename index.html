@@ -134,7 +134,8 @@ td .ic{width:36px;height:36px;display:inline-block;vertical-align:middle;margin-
 .pills button{background:rgba(var(--veil),.6);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:6px 14px;min-height:36px;cursor:pointer;font-size:14px}
 [data-look=blueprint] .pills button,[data-look=skyrim] .pills button{border-radius:0}
 .pills button[aria-pressed=true]{background:var(--acc);color:var(--accink);border-color:var(--acc);box-shadow:var(--tglow)}
-.hero-title{position:absolute;left:clamp(16px,3vw,28px);bottom:clamp(12px,2vw,22px);right:16px}
+.hero-title{position:absolute;left:clamp(16px,3vw,28px);bottom:clamp(12px,2vw,22px);max-width:min(62%,640px);pointer-events:none}
+.hero-title .shchips{pointer-events:auto}
 .hero-title small{color:var(--acc);font-size:12px;letter-spacing:.18em;text-transform:uppercase;text-shadow:var(--tglow)}
 .hero-title h2{font-size:clamp(30px,4.6vw,60px);line-height:1;margin:2px 0 0;font-weight:700;text-shadow:0 2px 18px rgba(0,0,0,.7),var(--tglow)}
 [data-look=notebook] .hero-title h2{text-shadow:0 1px 0 rgba(255,255,255,.5)}
@@ -164,8 +165,9 @@ td .ic{width:36px;height:36px;display:inline-block;vertical-align:middle;margin-
 /* performance: no live blur over the moving ship or the fixed page background */
 .panel,.wc,.scroll{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 [data-tab=chars] #bg.on,[data-tab=chars] #shipName{opacity:0}
-.fxbar{position:absolute;right:14px;bottom:14px;display:flex;gap:6px}
+.fxbar{position:absolute;right:14px;bottom:14px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:45%;z-index:2}
 .fxbtn{background:rgba(var(--veil),.6);border:1px solid var(--line);color:var(--mute);border-radius:999px;padding:6px 12px;min-height:34px;font-size:13px;cursor:pointer}
+label.fxbtn{display:inline-flex;align-items:center}
 .fxbtn[aria-pressed=true]{color:#fff;border-color:rgba(230,235,255,.8);box-shadow:0 0 12px rgba(230,235,255,.45)}
 /* item-art mode: sharp art centred over a blurred glow of itself */
 .hero-amb{position:absolute;inset:-12%;z-index:-3;background:center/cover no-repeat;filter:blur(46px) saturate(1.35) brightness(.75);transform:scale(1.1)}
@@ -261,7 +263,7 @@ td .ic{width:36px;height:36px;display:inline-block;vertical-align:middle;margin-
 <div class="panel"><h2>Duplicate weapons</h2><p class="why">Same weapon, more than one copy. Highest power first.</p><ul id="dupes"></ul></div>
 </div></section>
 </main>
-<script src="config.js?v=12"></script>
-<script src="app.js?v=12"></script>
+<script src="config.js?v=13"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>

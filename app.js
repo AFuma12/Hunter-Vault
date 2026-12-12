@@ -137,7 +137,7 @@ async function loadProfile() {
     c.cos = {};
     for (const [k, b] of Object.entries(COS)) {
       const it = pr.characterEquipment.data[c.id].items.find(x => defs[x.itemHash]?.b === b);
-      if (it) c.cos[k] = { ...defs[it.itemHash], id: it.itemInstanceId };
+      if (it) c.cos[k] = { ...defs[it.itemHash], id: it.itemInstanceId, hash: it.itemHash };
     }
   }
   // shaders on ships/ghosts/sparrows (the API image never shows them, so we read and display them ourselves)
@@ -185,6 +185,15 @@ async function act(fn, msg) {
   await run(async () => { status(msg); await fn(); await loadProfile(); });
 }
 
+// ---- custom ship pictures (IndexedDB, this browser only) ----
+const imgDB = { db: null,
+  open() { return this.db || (this.db = new Promise((res, rej) => { const r = indexedDB.open("hv-img", 1); r.onupgradeneeded = () => r.result.createObjectStore("ships"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); })); },
+  async get(k) { try { const db = await this.open(); return await new Promise(res => { const q = db.transaction("ships").objectStore("ships").get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); } catch (e) { return null; } },
+  async set(k, v) { const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction("ships", "readwrite"); v ? t.objectStore("ships").put(v, k) : t.objectStore("ships").delete(k); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
+};
+const customURL = {};
+async function loadCustom(hash) { if (hash in customURL) return customURL[hash]; const b = await imgDB.get(String(hash)); customURL[hash] = b ? URL.createObjectURL(b) : null; return customURL[hash]; }
+
 // ---- hangar (first tab) ----
 function setShip(img, n) { $("bg").style.backgroundImage = `url('${ROOT}${img}')`; $("bg").classList.add("on"); $("shipName").textContent = n; }
 { const s = store.get("hv-ship"); if (s) setShip(s.img, s.n); }
@@ -201,7 +210,9 @@ function renderChars() {
   const ship = c.cos.ship;
   const art = ship ? (ship.h || ship.i) : "";
   const render = ship ? ((ship.orn && ship.orn.s) || ship.s || "") : "";
-  const mode = render && store.get("hv-shipmode") === "render" ? "render" : "art";
+  const custom = ship ? customURL[ship.hash] : null;
+  if (ship && !(ship.hash in customURL)) loadCustom(ship.hash).then(u => { if (u) renderChars(); });
+  const mode = custom ? "custom" : render && store.get("hv-shipmode") === "render" ? "render" : "art";
   const img = mode === "render" ? render : art;
   const auto = ship && /taken/i.test((ship.shader?.n || "") + " " + (ship.orn?.n || "") + " " + ship.n);
   const pref = store.get("hv-taken"); // null = follow shader, true/false = user override
@@ -210,9 +221,9 @@ function renderChars() {
   const emb = c.cos.emblem?.e ? `<div class="emb" style="background-image:url('${ROOT}${esc(c.cos.emblem.e)}')"><span>${CLASS[c.cls]}</span><b class="num">${c.light}</b></div>` : `<div class="emb plain"><span>${CLASS[c.cls]}</span><b class="num">${c.light}</b></div>`;
   $("hero").innerHTML = `
     <div class="stage">
-      ${mode === "art" && art ? `<div class="hero-amb" style="background-image:url('${ROOT}${esc(art)}')"></div><img class="hero-art" src="${ROOT}${esc(art)}" alt="">` : `<div class="hero-img${fx}" style="${img ? `background-image:url('${ROOT}${esc(img)}')` : ""}"></div>`}
+      ${mode === "custom" ? `<div class="hero-img" style="background-image:url('${custom}')"></div>` : mode === "art" && art ? `<div class="hero-amb" style="background-image:url('${ROOT}${esc(art)}')"></div><img class="hero-art" src="${ROOT}${esc(art)}" alt="">` : `<div class="hero-img${fx}" style="${img ? `background-image:url('${ROOT}${esc(img)}')` : ""}"></div>`}
       <div class="hero-shade"></div>
-      <div class="fxbar">${render ? `<button class="fxbtn" data-mode="${mode === "art" ? "render" : "art"}">${mode === "art" ? "Studio render" : "Item art"}</button>` : ""}${mode === "render" ? `<button class="fxbtn" data-fx aria-pressed="${!!fx}">Taken look</button>` : ""}</div>
+      <div class="fxbar">${ship ? `<label class="fxbtn" for="shipFile">${custom ? "Change picture" : "Use my screenshot"}</label><input type="file" id="shipFile" accept="image/*" hidden>${custom ? `<button class="fxbtn" data-clear>Reset</button>` : ""}` : ""}${!custom && render ? `<button class="fxbtn" data-mode="${mode === "art" ? "render" : "art"}">${mode === "art" ? "Studio render" : "Item art"}</button>` : ""}${mode === "render" ? `<button class="fxbtn" data-fx aria-pressed="${!!fx}">Taken look</button>` : ""}</div>
       <div class="pills">${P.chars.map(x => `<button data-hc="${x.id}" aria-pressed="${x.id === c.id}">${esc(cLabel(x))}</button>`).join("")}</div>
       <div class="hero-title"><small>Ship</small><h2>${esc(ship ? ship.n : "No ship equipped")}</h2>${ship && (ship.shader || ship.orn) ? `<div class="shchips">${ship.orn ? `<span class="shc"><i style="background-image:url('${ROOT}${esc(ship.orn.i)}')"></i>${esc(ship.orn.n)}</span>` : ""}${ship.shader ? `<span class="shc"><i style="background-image:url('${ROOT}${esc(ship.shader.i)}')"></i>${esc(ship.shader.n)}</span>` : ""}</div>` : ""}</div>${fx ? '<div class="takenfx"></div>' : ""}
     </div>
@@ -228,9 +239,15 @@ function renderChars() {
       ORDER.map(s => { const it = e2.find(i => i.slot === s); return it ? `<div class="slotrow">${icon(it)}<div><b>${esc(it.name)}</b><small>${s} · ${it.pow}</small></div></div>` : ""; }).join("") + `</div>`;
   }).join("");
   // page background follows the showcased ship
-  if (img) { setShip(img, ship.n); store.set("hv-ship", { img, n: ship.n }); }
+  if (img && mode !== "custom") { setShip(img, ship.n); store.set("hv-ship", { img, n: ship.n }); }
 }
-$("hero").addEventListener("click", e => { const md = e.target.closest("[data-mode]"); if (md) { store.set("hv-shipmode", md.dataset.mode); renderChars(); return; } if (e.target.closest("[data-fx]")) { store.set("hv-taken", e.target.closest("[data-fx]").getAttribute("aria-pressed") !== "true"); renderChars(); return; } const b = e.target.closest("[data-hc]"); if (b) { heroCid = b.dataset.hc; store.set("hv-hero", heroCid); renderChars(); } });
+$("hero").addEventListener("change", async e => {
+  if (e.target.id !== "shipFile" || !e.target.files[0]) return;
+  const c = P.chars.find(x => x.id === heroCid) || P.chars[0], ship = c.cos.ship; if (!ship) return;
+  try { await imgDB.set(String(ship.hash), e.target.files[0]); delete customURL[ship.hash]; await loadCustom(ship.hash); renderChars(); }
+  catch (err) { status("Couldn't save that picture in this browser.", true); }
+});
+$("hero").addEventListener("click", async e => { if (e.target.closest("[data-clear]")) { const c = P.chars.find(x => x.id === heroCid) || P.chars[0]; await imgDB.set(String(c.cos.ship.hash), null); delete customURL[c.cos.ship.hash]; renderChars(); return; } const md = e.target.closest("[data-mode]"); if (md) { store.set("hv-shipmode", md.dataset.mode); renderChars(); return; } if (e.target.closest("[data-fx]")) { store.set("hv-taken", e.target.closest("[data-fx]").getAttribute("aria-pressed") !== "true"); renderChars(); return; } const b = e.target.closest("[data-hc]"); if (b) { heroCid = b.dataset.hc; store.set("hv-hero", heroCid); renderChars(); } });
 
 // ---- planner ----
 let plan = store.get("hv-plan") || { t: [100, 30, 50, 150, 50, 100], exo: "any", onC: false, cid: "" };
