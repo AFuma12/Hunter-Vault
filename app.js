@@ -212,7 +212,7 @@ function renderChars() {
   const render = ship ? ((ship.orn && ship.orn.s) || ship.s || "") : "";
   const custom = ship ? customURL[ship.hash] : null;
   if (ship && !(ship.hash in customURL)) loadCustom(ship.hash).then(u => { if (u) renderChars(); });
-  const mode = custom ? "custom" : render && store.get("hv-shipmode") === "render" ? "render" : "art";
+  const mode = custom ? "custom" : render && store.get("hv-shipmode") !== "art" ? "render" : "art"; // studio render is the default again
   const img = mode === "render" ? render : art;
   const auto = ship && /taken/i.test((ship.shader?.n || "") + " " + (ship.orn?.n || "") + " " + ship.n);
   const pref = store.get("hv-taken"); // null = follow shader, true/false = user override
