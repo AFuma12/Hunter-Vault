@@ -175,6 +175,8 @@ async function act(fn, msg) {
 }
 
 // ---- hangar (first tab) ----
+function setShip(img, n) { $("bg").style.backgroundImage = `url('${ROOT}${img}')`; $("bg").classList.add("on"); $("shipName").textContent = n; }
+{ const s = store.get("hv-ship"); if (s) setShip(s.img, s.n); }
 let heroCid = store.get("hv-hero");
 const ORDER = ["Kinetic", "Energy", "Power", ...ARMOR_SLOTS];
 function tile(it, big) {
@@ -189,19 +191,16 @@ function renderChars() {
   const cos = ["ghost", "sparrow"].filter(k => c.cos[k]).map(k => `<div class="cos"><span class="ic" style="background-image:url('${ROOT}${esc(c.cos[k].i)}')"></span><div><small>${k[0].toUpperCase() + k.slice(1)}</small><b>${esc(c.cos[k].n)}</b></div></div>`).join("");
   const emb = c.cos.emblem?.e ? `<div class="emb" style="background-image:url('${ROOT}${esc(c.cos.emblem.e)}')"><span>${CLASS[c.cls]}</span><b class="num">${c.light}</b></div>` : `<div class="emb plain"><span>${CLASS[c.cls]}</span><b class="num">${c.light}</b></div>`;
   $("hero").innerHTML = `
-    <div class="hero-img" style="${img ? `background-image:url('${ROOT}${esc(img)}')` : ""}"></div>
-    <div class="hero-shade"></div>
-    <div class="hero-top">
+    <div class="stage">
+      <div class="hero-img" style="${img ? `background-image:url('${ROOT}${esc(img)}')` : ""}"></div>
+      <div class="hero-shade"></div>
       <div class="pills">${P.chars.map(x => `<button data-hc="${x.id}" aria-pressed="${x.id === c.id}">${esc(cLabel(x))}</button>`).join("")}</div>
+      <div class="hero-title"><small>Ship</small><h2>${esc(ship ? ship.n : "No ship equipped")}</h2></div>
     </div>
-    <div class="hero-title">
-      <small>Ship</small>
-      <h2>${esc(ship ? ship.n : "No ship equipped")}</h2>
-      <div class="cosrow">${emb}${cos}</div>
-    </div>
+    <div class="kitbar"><div class="cosrow">${emb}${cos}</div></div>
     <div class="kit">
-      <div class="kcol"><h3>Weapons</h3>${W.map(i => tile(i, true)).join("")}</div>
-      <div class="kcol"><h3>Armor</h3>${Ar.map(i => tile(i)).join("")}</div>
+      <h3>Weapons</h3><div class="krow">${W.map(i => tile(i, true)).join("")}</div>
+      <h3>Armor</h3><div class="krow">${Ar.map(i => tile(i)).join("")}</div>
     </div>`;
   const others = P.chars.filter(x => x.id !== c.id);
   $("charList").innerHTML = others.map(o => {
@@ -210,7 +209,7 @@ function renderChars() {
       ORDER.map(s => { const it = e2.find(i => i.slot === s); return it ? `<div class="slotrow">${icon(it)}<div><b>${esc(it.name)}</b><small>${s} · ${it.pow}</small></div></div>` : ""; }).join("") + `</div>`;
   }).join("");
   // page background follows the showcased ship
-  if (img) { $("bg").style.backgroundImage = `url('${ROOT}${img}')`; $("bg").classList.add("on"); $("shipName").textContent = ship.n; }
+  if (img) { setShip(img, ship.n); store.set("hv-ship", { img, n: ship.n }); }
 }
 $("hero").addEventListener("click", e => { const b = e.target.closest("[data-hc]"); if (b) { heroCid = b.dataset.hc; store.set("hv-hero", heroCid); renderChars(); } });
 
@@ -326,7 +325,7 @@ function renderAll() {
 
 // ---- tabs ----
 const tabs = document.querySelectorAll(".tabs button");
-function show(v) { tabs.forEach(b => b.setAttribute("aria-selected", b.dataset.v === v)); document.querySelectorAll(".view").forEach(s => s.classList.toggle("on", s.id === v)); }
+function show(v) { document.documentElement.dataset.tab = v; tabs.forEach(b => b.setAttribute("aria-selected", b.dataset.v === v)); document.querySelectorAll(".view").forEach(s => s.classList.toggle("on", s.id === v)); }
 tabs.forEach(b => b.addEventListener("click", () => { show(b.dataset.v); history.replaceState(null, "", "#" + b.dataset.v); }));
 const h = location.hash.slice(1); if (["plan", "armor", "weap", "clean"].includes(h)) show(h);
 $("loginBtn").onclick = login;
